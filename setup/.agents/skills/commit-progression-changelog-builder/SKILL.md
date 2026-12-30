@@ -1,21 +1,56 @@
 ---
 name: commit-progression-changelog-builder
-description: Analyzes staged git changes and the latest log file in setup/keylogger/Windows/logs/, prompts the user for a commit message, commits the staged changes, prepends a progression entry (with 3-4 line Progression Summary and 3-4 line Keylogger Report) to CHANGELOG.md, creates a separate commit for CHANGELOG.md, and pushes both commits to origin.
+description: Use this skill for the /commit workflow, committing staged changes, or updating CHANGELOG.md. First runs a read-only template and Git audit (verifying required files, branch, remote, staged/unstaged/untracked changes, dev tools, and agent config), displays a PASS/MISSING report, and asks "Commit these files?". Only after explicit user confirmation, commits staged changes, prepends a progression entry (3-4 line Progression Summary and Keylogger Report) to CHANGELOG.md, creates a separate changelog commit, and pushes both commits to origin.
 ---
 
 # Commit Progression Changelog Builder
 
-Portable project-template skill for a two-commit Git progression workflow:
-1. **Primary commit (`<new_commit>`)**: Commits the user's staged changes with their chosen commit message.
-2. **Automatic changelog commit (`<new_changelog_commit>`)**: Prepends a 3–4 line Progression Summary and a 3–4 line Keylogger Report to `CHANGELOG.md` and commits it separately.
-3. **Push to remote**: Pushes both commits to the configured Git remote (`origin`).
+Portable project-template skill for the `/commit` audit and two-commit Git progression workflow:
+1. **Audit (read-only)**: Verify required template files, inspect Git state, report PASS/MISSING status, and ask `"Commit these files?"`.
+2. **Primary commit (`<new_commit>`)**: Commits the user's staged changes with their chosen commit message (only after explicit confirmation).
+3. **Automatic changelog commit (`<new_changelog_commit>`)**: Prepends a 3–4 line Progression Summary and a 3–4 line Keylogger Report to `CHANGELOG.md` and commits it separately.
+4. **Push to remote**: Pushes both commits to the configured Git remote (`origin`).
 
 Commit chain across runs:
 `<old_commit_a> --> <old_changelog_commit_a> --> <new_commit> --> <new_changelog_commit>`
 
+## Safety Rules
+- Never automatically stage or commit files.
+- Never execute destructive Git commands (no force-push, hard reset, or clean).
+- Never expose API keys, credentials, or secrets.
+- Report missing files and errors accurately.
+- Wait for explicit user confirmation before performing any commit or push.
+
 ---
 
 ## Step-by-Step Workflow
+
+### Step 0: Audit the Template and Prepare a Baseline Commit (Read-Only)
+Before modifying anything, run a read-only audit:
+
+1. **Verify these exact files exist**:
+   - `setup/.agents/skills/commit-progression-changelog-builder/SKILL.md`
+   - `setup/AGENTS.md`
+   - `setup/COMMIT_COMMAND.md`
+   - `opencode.json`
+   - `setup/keylogger/Windows/logs/.gitkeep`
+2. **Audit Git status**:
+   - Current branch (`git rev-parse --abbrev-ref HEAD`)
+   - Remote `origin` (`git remote -v`)
+   - Staged files (`git diff --cached --name-only`)
+   - Unstaged modifications (`git diff --name-only`)
+   - Untracked files (`git ls-files --others --exclude-standard`)
+   - Uncommitted changes (`git status --short --branch`)
+3. **Display the complete audit report**:
+   - Repository structure
+   - Development tools status
+   - Agent configuration status
+   - Git status
+   - `PASS` / `MISSING` summary for each required file
+   - Issues requiring attention (e.g. missing files, merge conflict markers, or errors)
+4. **Stop and ask**:
+   *"Commit these files?"*
+   Wait for the user's explicit confirmation before proceeding to Step 1.
 
 ### Step 1: Pre-Flight Gate Check (Staged Files)
 Run:
